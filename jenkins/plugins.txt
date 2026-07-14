@@ -1,0 +1,49 @@
+# Plugins requeridos por el laboratorio, sin version fijada explicitamente:
+# jenkins-plugin-cli resuelve automaticamente versiones compatibles entre si
+# para el core instalado (jenkins/jenkins:lts-jdk21). Para produccion se
+# recomienda fijar "plugin:version" exacto por linea y actualizar de forma
+# deliberada (ver docs/15-seguridad.md y docs/17-troubleshooting.md).
+
+# Pipeline como codigo (Jenkinsfile) y su visualizacion
+workflow-aggregator
+pipeline-stage-view
+
+# Configuration as Code: levanta Jenkins ya configurado (seguridad, admin, seed job)
+configuration-as-code
+
+# Job DSL: requerido por el bloque "jobs:" de casc/jenkins.yaml (seed job)
+job-dsl
+
+# Integracion con Git / GitHub
+git
+github
+github-branch-source
+
+# Reportes de pruebas, cobertura y artefactos HTML
+junit
+jacoco
+htmlpublisher
+
+# readJSON en el Jenkinsfile (criterio de aceptacion del Performance Test)
+pipeline-utility-steps
+
+# Docker desde el pipeline (build/run/tag) usando el Docker CLI del controller
+docker-workflow
+docker-commons
+
+# Manejo seguro de credenciales
+credentials
+credentials-binding
+plain-credentials
+ssh-credentials
+
+# Higiene de builds y workspace
+timestamper
+ws-cleanup
+build-timeout
+
+# Autorizacion basada en matriz (referenciada en jenkins.yaml)
+matrix-auth
+
+# Multibranch Pipeline (docs/10-integracion-con-git.md, docs/11-webhooks.md)
+workflow-multibranch

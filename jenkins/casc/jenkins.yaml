@@ -1,0 +1,87 @@
+# Jenkins Configuration as Code (JCasC).
+# Este archivo describe el ESTADO deseado del controller: se aplica en cada
+# arranque (ver ENV CASC_JENKINS_CONFIG en ../Dockerfile). Cambiar la
+# configuracion de Jenkins significa editar este archivo y reiniciar, no hacer
+# clics en la UI que se pierden al recrear el contenedor.
+#
+# Todos los valores sensibles vienen de variables de entorno definidas en
+# ../../.env (ver ../../.env.example). Ninguna contrasena real vive en este
+# repositorio.
+
+jenkins:
+  systemMessage: "Jenkins Masterclass (ICC-443) - laboratorio local. No usar en produccion."
+  numExecutors: 2
+  mode: NORMAL
+
+  # Realm local con UN usuario administrador de laboratorio. Sus credenciales
+  # se definen en .env (JENKINS_ADMIN_ID / JENKINS_ADMIN_PASSWORD), nunca aqui
+  # en texto plano dentro del repositorio.
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "${JENKINS_ADMIN_ID:-admin}"
+          password: "${JENKINS_ADMIN_PASSWORD:-changeme-lab-only}"
+
+  # "loggedInUsersCanDoAnything" es deliberadamente permisivo: aceptable con UN
+  # solo usuario admin en un laboratorio local sin exposicion a internet. En un
+  # controller real se reemplaza por autorizacion basada en matriz/roles con
+  # el principio de menor privilegio (ver docs/15-seguridad.md).
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    # URL publica del controller: la usan los plugins (notificaciones, enlaces
+    # en emails, etc.) para construir links absolutos.
+    url: "${JENKINS_URL:-http://localhost:8080/}"
+
+# Credencial de EJEMPLO para demostrar withCredentials() en el Jenkinsfile
+# (ej. login a un registry de contenedores). Los valores por defecto son
+# placeholders ficticios: sobreescribelos en .env con valores reales solo si
+# vas a publicar imagenes de verdad (ver docs/09-credenciales-y-secretos.md).
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: "registry-credentials"
+              username: "${REGISTRY_USER:-demo-user}"
+              password: "${REGISTRY_PASSWORD:-demo-password}"
+              description: "Credenciales de ejemplo para docker login (placeholder, NO reales)"
+
+# Seed job: crea el pipeline apuntando al Jenkinsfile del repositorio via
+# "Pipeline script from SCM", para que el pipeline exista desde el primer
+# arranque sin pasos manuales en la UI.
+#
+# GIT_REPO_URL apunta por defecto a un valor placeholder. Debes editarlo en
+# .env con la URL real de tu fork/repositorio (HTTPS o SSH) antes de levantar
+# el laboratorio; de lo contrario el primer build de este job fallara al
+# clonar (comportamiento esperado, documentado en el README y en
+# docs/10-integracion-con-git.md). Tambien puedes omitir este job y crear el
+# pipeline a mano siguiendo la seccion correspondiente del README.
+jobs:
+  - script: >
+      def gitCredentialsId = "${GIT_CREDENTIALS_ID:-}"
+
+      pipelineJob('jenkins-masterclass') {
+        description('Pipeline principal del laboratorio. Definido como codigo en el Jenkinsfile del repositorio.')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote {
+                  url("${GIT_REPO_URL:-https://github.com/CAMBIA-ESTO/tu-repositorio.git}")
+                  if (gitCredentialsId) {
+                    credentials(gitCredentialsId)
+                  }
+                }
+                branch("${GIT_BRANCH:-*/main}")
+              }
+            }
+            scriptPath("${JENKINSFILE_PATH:-Jenkinsfile}")
+          }
+        }
+      }

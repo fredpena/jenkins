@@ -1,0 +1,21 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: tasks-api
+
+# Expuesto por /api/info para verificar, tras un "docker run" en el pipeline,
+# que el contenedor levantado corresponde al build esperado.
+app:
+  build:
+    number: ${BUILD_NUMBER:local}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never

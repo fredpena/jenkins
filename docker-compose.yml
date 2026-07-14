@@ -1,0 +1,52 @@
+services:
+  jenkins:
+    build: ./jenkins
+    container_name: jenkins-masterclass
+    env_file:
+      - .env
+    ports:
+      - "${JENKINS_HTTP_PORT:-8080}:8080"   # UI / API
+      - "${JENKINS_AGENT_PORT:-50000}:50000" # agentes JNLP (no usado por el built-in node)
+    volumes:
+      # Persistencia real del controller: jobs, historial de builds, config,
+      # credenciales cifradas. Si se borra este volumen, se pierde el estado
+      # de Jenkins (ver scripts/reset.sh, scripts/backup.sh).
+      - jenkins_home:/var/jenkins_home
+      # Docker outside of Docker (DooD): el controller usa el Docker CLI
+      # instalado en su imagen para hablar con el daemon del HOST a traves de
+      # este socket. No hay un daemon Docker separado dentro del contenedor.
+      #
+      # RIESGO: cualquier proceso con acceso a este socket tiene, en la
+      # practica, privilegios de root sobre el host (puede montar el
+      # filesystem del host dentro de un contenedor, por ejemplo). Aceptable
+      # SOLO en un laboratorio local de un solo usuario. Ver
+      # docs/15-seguridad.md para alternativas de produccion (agentes
+      # dedicados, Kaniko, Docker rootless/sysbox).
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/login"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 15
+
+  # ---------------------------------------------------------------------
+  # Agente Jenkins opcional (comentado por defecto).
+  #
+  # Este laboratorio usa el "built-in node" del controller para simplificar
+  # la clase: no requiere levantar un segundo contenedor ni conectar un agente
+  # por SSH/JNLP. En un entorno real, el controller NUNCA deberia ejecutar
+  # builds directamente (ver docs/08-agentes-y-ejecutores.md): descomenta este
+  # servicio y usa un agente como el de abajo (o uno via Docker Cloud plugin)
+  # para separar el controller de la carga de trabajo.
+  # ---------------------------------------------------------------------
+  # jenkins-agent:
+  #   image: jenkins/ssh-agent:jdk21
+  #   container_name: jenkins-agent
+  #   environment:
+  #     - JENKINS_AGENT_SSH_PUBKEY=${JENKINS_AGENT_SSH_PUBKEY}
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  jenkins_home:

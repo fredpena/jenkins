@@ -1,0 +1,20 @@
+# Secretos locales -- nunca se sube al repositorio
+.env
+
+# Artefactos regenerables
+reports/*
+!reports/.gitkeep
+backups/
+
+# Maven (app/)
+app/target/
+
+# JMeter (jmeter/)
+jmeter/results/
+jmeter/reports/
+
+# IDE / SO
+.idea/
+*.iml
+.vscode/
+.DS_Store
